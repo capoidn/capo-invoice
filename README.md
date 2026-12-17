@@ -1,6 +1,10 @@
 # Capo Invoice
 
-Web laporan invoice bulanan Capo: status **belum bayar / baru DP / lunas**, sisa piutang, total PO, dan margin (tagihan − PO). Anak-anak input invoice dan pembayaran langsung di web, owner tinggal buka.
+Web laporan invoice bulanan Capo: status **belum bayar / baru DP / lunas**, sisa piutang, total PO, biaya kirim, biaya lain, jasa pasang, dan margin bersih. Anak-anak input invoice dan pembayaran langsung di web, owner tinggal buka.
+
+**Margin bersih** = total tagihan − total PO − biaya kirim − biaya lain − jasa pasang.
+
+Website yang dipakai: [capo-invoice.vercel.app](https://capo-invoice.vercel.app/).
 
 - **Website**: HTML + JS biasa, di-hosting gratis di GitHub Pages.
 - **Database + login**: Supabase (gratis). Hanya akun yang dibuat owner yang bisa masuk.
@@ -8,9 +12,12 @@ Web laporan invoice bulanan Capo: status **belum bayar / baru DP / lunas**, sisa
 ```
 index.html               halaman utama
 style.css                tampilan
-app.js                   logika (hitung status, margin, simpan data)
+logic.js                 hitungan uang, margin, tanggal WIB, sisa pembayaran, CSV
+app.js                   tampilan dan simpan data
 config.js                alamat database (diisi di langkah 2)
 supabase/schema.sql      struktur tabel + keamanan
+supabase/migrations/20261218_add_jasa_pasang.sql
+                         kolom biaya kirim, biaya lain, jasa pasang (aman diulang)
 supabase/seed_sept_2026.sql  data laporan September 2026 (65 invoice)
 ```
 
@@ -23,6 +30,8 @@ supabase/seed_sept_2026.sql  data laporan September 2026 (65 invoice)
 2. Tunggu project selesai dibuat, lalu buka menu **SQL Editor** dan klik **New query**.
 3. Copy semua isi `supabase/schema.sql`, paste, lalu klik **Run**.
 4. Bikin query baru lagi. Copy semua isi `supabase/seed_sept_2026.sql`, paste, lalu klik **Run**. Data September masuk.
+
+Database yang sudah jalan sebelum kolom jasa pasang: buka SQL Editor, jalankan `supabase/migrations/20261218_add_jasa_pasang.sql`. Berkas itu aman diulang. Nilai invoice yang sudah terisi tidak diubah. Hanya biaya yang masih kosong yang diisi 0.
 
 ### 2. Sambungkan website ke database
 1. Di Supabase, buka **Project Settings → API**.
@@ -49,20 +58,22 @@ Selesai. Buka alamatnya, login, terus pilih **September 2026**.
 
 ## Cara pakai harian (buat anak-anak)
 
-1. **Invoice terbit:** klik **+ Invoice baru**, isi nomor, tanggal, customer, total tagihan, dan **total PO**.
-2. **Ada transfer masuk:** klik baris invoice-nya, isi nominal dan tanggal transfer, lalu klik **Simpan pembayaran**. Kalau langsung lunas, klik **Isi sisa (lunas)**.
-3. **PO berubah:** klik invoice, pilih **Edit invoice**, lalu ganti total PO.
-4. **Tiap Senin:** beresin semua yang muncul di kotak **Perlu dicek**.
+1. **Invoice terbit:** klik **+ Invoice baru**, isi nomor, tanggal, customer, total tagihan, total PO, biaya kirim, biaya lain, dan jasa pasang. Yang tidak ada diisi 0.
+2. **Ada transfer masuk:** klik baris invoice-nya, isi nominal dan tanggal transfer, lalu klik **Simpan pembayaran**. Kalau langsung lunas, klik **Isi sisa (lunas)**. Nominal harus lebih dari 0 dan tidak boleh melebihi sisa tagihan.
+3. **Pembayaran salah catat:** buka invoice, klik **Edit** pada baris pembayarannya, perbaiki nominal atau tanggal, lalu simpan. Sisa tagihan dihitung dengan mengeluarkan nominal lama yang sedang diedit.
+4. **PO atau biaya berubah:** klik invoice, pilih **Edit invoice**, lalu perbarui angkanya. Margin bersih ikut berubah.
+5. **Tiap Senin:** beresin semua yang muncul di kotak **Perlu dicek**, termasuk margin bersih yang minus.
 
 ## Buat owner
 
-- Pilih bulan di kanan atas. Ringkasan di halaman itu sudah jadi laporan bulanannya.
-- Pilih **Semua piutang** untuk lihat semua tagihan yang belum lunas dari bulan mana pun.
-- Klik **Unduh CSV** kalau butuh file Excel buat accounting.
+- Pilih bulan di kanan atas. Ringkasan di halaman itu sudah jadi laporan bulanannya, termasuk **total jasa pasang** yang tercatat pada invoice bulan itu.
+- Pilih **Semua piutang** untuk lihat tagihan yang belum lunas dari bulan mana pun. Kartu jasa pasang di mode ini menjumlahkan **seluruh invoice, semua bulan**.
+- Klik **Unduh CSV** kalau butuh file Excel. Berkasnya memuat biaya kirim, biaya lain, jasa pasang, dan margin bersih.
+- Tanggal default invoice dan pembayaran mengikuti zona **WIB** (`Asia/Jakarta`), termasuk antara tengah malam dan jam 07.00.
 
 ## Update tampilan / fitur
 
-Edit file di repo, commit, dan GitHub Pages update sendiri dalam 1–2 menit. Data nggak ikut berubah, karena data tersimpan di Supabase, bukan di GitHub.
+Edit file di repo, commit, lalu push ke `main`. Vercel membangun ulang [capo-invoice.vercel.app](https://capo-invoice.vercel.app/). Data nggak ikut berubah, karena data tersimpan di Supabase, bukan di repo.
 
 ## Catatan data September 2026
 

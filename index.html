@@ -19,7 +19,7 @@
   </div>
   <label>Email<input id="lEmail" type="email" autocomplete="username" required></label>
   <label>Password<input id="lPass" type="password" autocomplete="current-password" required></label>
-  <div class="err" id="lErr"></div>
+  <div class="err" id="lErr" role="alert"></div>
   <button class="btn primary" type="submit" id="lBtn">Masuk</button>
 </form>
 
@@ -34,7 +34,7 @@
     <div>
       <div class="lbl">Laporan invoice</div>
       <h1>Capo Invoice</h1>
-      <p id="sub">Ringkasan tagihan, pembayaran, dan margin per bulan.</p>
+      <p id="sub">Ringkasan tagihan, pembayaran, biaya, dan margin bersih.</p>
     </div>
     <div class="controls">
       <label class="lbl" for="month">Tampilkan</label>
@@ -44,15 +44,21 @@
     </div>
   </header>
 
-  <div class="banner" id="loadErr" hidden></div>
+  <div class="banner" id="loadErr" hidden role="alert"></div>
 
-  <section class="strip" id="strip" aria-label="Ringkasan"></section>
+  <section class="stack" aria-label="Ringkasan">
+    <div class="strip" id="strip"></div>
+    <p class="hint" id="stripNote" hidden></p>
+  </section>
 
-  <section style="display:grid;gap:12px">
+  <section class="stack">
     <h2>Status pembayaran</h2>
     <div class="lanes" id="lanes"></div>
-    <div class="tablebox"><table id="tbl"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
-    <p class="muted" style="margin:0;font-size:13px">Klik baris untuk lihat detail, catat pembayaran, atau edit.</p>
+    <div class="tablebox">
+      <table id="tbl"><thead></thead><tbody></tbody><tfoot></tfoot></table>
+      <div class="invcards" id="cards"></div>
+    </div>
+    <p class="hint">Klik baris untuk lihat detail, catat pembayaran, atau edit. Margin bersih = tagihan − PO − biaya kirim − biaya lain − jasa pasang.</p>
   </section>
 
   <section class="two">
@@ -69,11 +75,11 @@
   <section class="panel">
     <h2>Alur kerja tim</h2>
     <ol class="flow">
-      <li><b>Invoice terbit:</b> klik <b>+ Invoice baru</b>, isi nomor invoice, tanggal, customer, total tagihan, dan total PO (modal ke supplier). Status otomatis jadi <i>Belum bayar</i>.</li>
-      <li><b>Customer transfer DP atau pelunasan:</b> buka invoice-nya, klik <b>Simpan pembayaran</b> dengan nominal dan tanggal sesuai mutasi rekening. Sisa dan status (DP / Lunas) dihitung sendiri.</li>
-      <li><b>PO ke supplier berubah:</b> edit invoice dan perbarui total PO supaya margin tetap akurat.</li>
-      <li><b>Tiap Senin:</b> rapikan semua yang muncul di kotak <i>Perlu dicek</i>.</li>
-      <li><b>Tutup bulan:</b> owner pilih bulan di atas. Ringkasan ini sudah jadi laporan bulanan. Pilih <i>Semua piutang</i> untuk lihat tagihan yang belum lunas dari semua bulan.</li>
+      <li><b>Invoice terbit:</b> klik <b>+ Invoice baru</b>, isi nomor invoice, tanggal, customer, total tagihan, total PO, biaya kirim, biaya lain, dan jasa pasang. Yang tidak ada diisi 0. Status otomatis jadi <i>Belum bayar</i>.</li>
+      <li><b>Customer transfer:</b> buka invoice, isi nominal dan tanggal, lalu <b>Simpan pembayaran</b>. Kalau salah catat, klik <b>Edit</b> pada pembayaran itu. Sisa dan status (DP / Lunas) dihitung sendiri.</li>
+      <li><b>PO atau biaya berubah:</b> edit invoice supaya margin bersih tetap akurat.</li>
+      <li><b>Tiap Senin:</b> rapikan semua yang muncul di kotak <i>Perlu dicek</i>, termasuk margin bersih yang minus.</li>
+      <li><b>Tutup bulan:</b> pilih bulan di atas. Kartu <i>Total jasa pasang</i> adalah jumlah jasa pasang invoice bulan itu. Pilih <i>Semua piutang</i> untuk tagihan yang belum lunas dari semua bulan; kartu jasa pasang di mode itu menjumlahkan seluruh invoice.</li>
     </ol>
   </section>
 </div>
@@ -89,12 +95,18 @@
     <label>Nama customer<input id="fCust" required autocomplete="off" list="custList"></label>
     <datalist id="custList"></datalist>
     <div class="row2">
-      <label>Total tagihan (Rp)<input id="fTotal" inputmode="numeric" required placeholder="7.919.480"></label>
-      <label>Total PO / modal (Rp)<input id="fPo" inputmode="numeric" placeholder="4.419.602"></label>
+      <label>Total tagihan (Rp)<input id="fTotal" data-rp="required" inputmode="numeric" required placeholder="7.919.480" autocomplete="off"></label>
+      <label>Total PO / modal (Rp)<input id="fPo" data-rp="optional" inputmode="numeric" placeholder="4.419.602" autocomplete="off"></label>
     </div>
+    <div class="row3">
+      <label>Biaya kirim (Rp)<input id="fKirim" data-rp="cost" inputmode="numeric" placeholder="0" autocomplete="off"></label>
+      <label>Biaya lain-lain (Rp)<input id="fLain" data-rp="cost" inputmode="numeric" placeholder="0" autocomplete="off"></label>
+      <label>Jasa pasang (Rp)<input id="fPasang" data-rp="cost" inputmode="numeric" placeholder="0" autocomplete="off"></label>
+    </div>
+    <p class="hint">Isi 0 jika tidak ada. Ketiga biaya ini mengurangi margin bersih.</p>
     <label>Catatan<input id="fNote" autocomplete="off" placeholder="opsional"></label>
     <div class="calc" id="invCalc"></div>
-    <div class="err" id="invErr"></div>
+    <div class="err" id="invErr" role="alert"></div>
     <div class="actions">
       <button class="btn danger" type="button" id="btnDel" hidden>Hapus invoice</button>
       <button class="btn" type="button" data-close>Batal</button>
@@ -114,22 +126,25 @@
       <div class="lbl">Riwayat pembayaran</div>
       <div class="paylist" id="dPays"></div>
     </div>
-    <div class="lbl" style="margin-top:4px">Catat pembayaran</div>
+    <div class="lbl" id="payTitle">Catat pembayaran</div>
     <div class="row2">
-      <label>Nominal (Rp)<input id="pAmt" inputmode="numeric" placeholder="0"></label>
+      <label>Nominal (Rp)<input id="pAmt" data-rp="pay" inputmode="numeric" placeholder="0" autocomplete="off"></label>
       <label>Tanggal transfer<input id="pDate" type="date"></label>
     </div>
     <label>Keterangan<input id="pNote" placeholder="DP 50%, pelunasan, BCA..." autocomplete="off"></label>
-    <div class="err" id="payErr"></div>
+    <p class="hint" id="payRoom"></p>
+    <div class="err" id="payErr" role="alert"></div>
     <div class="actions">
       <button class="btn" type="button" id="btnEdit">Edit invoice</button>
       <button class="btn" type="button" id="btnFull">Isi sisa (lunas)</button>
+      <button class="btn" type="button" id="btnCancelPay" hidden>Batal edit</button>
       <button class="btn" type="button" data-close>Tutup</button>
       <button class="btn primary" type="submit" id="btnSavePay">Simpan pembayaran</button>
     </div>
   </form>
 </dialog>
 
+<script src="logic.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script src="app.js"></script>

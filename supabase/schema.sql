@@ -9,6 +9,9 @@ create table if not exists public.invoices (
   customer    text not null,
   total       bigint not null default 0,     -- total tagihan (Rp)
   po          bigint not null default 0,     -- total PO / modal ke supplier (Rp)
+  biaya_kirim numeric(15,2) not null default 0 check (biaya_kirim >= 0), -- biaya kirim (Rp)
+  biaya_lain  numeric(15,2) not null default 0 check (biaya_lain >= 0),  -- biaya lain-lain (Rp)
+  jasa_pasang numeric(15,2) not null default 0 check (jasa_pasang >= 0), -- jasa pasang (Rp)
   catatan     text not null default '',
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()
@@ -26,6 +29,13 @@ create table if not exists public.payments (
 
 create index if not exists payments_invoice_idx on public.payments(invoice_id);
 create index if not exists invoices_bulan_idx on public.invoices(bulan);
+
+comment on column public.invoices.biaya_kirim is
+  'Biaya kirim (Rp). Mengurangi margin bersih. Kosong dibaca sebagai 0.';
+comment on column public.invoices.biaya_lain is
+  'Biaya lain-lain (Rp). Mengurangi margin bersih. Kosong dibaca sebagai 0.';
+comment on column public.invoices.jasa_pasang is
+  'Jasa pasang (Rp). Mengurangi margin bersih dan direkap per bulan. Default 0.';
 
 -- updated_at otomatis
 create or replace function public.touch_updated_at() returns trigger
